@@ -17,7 +17,8 @@ A living document of goals, aspirations, and current focus areas. Both you and C
 
 _What am I working toward right now?_
 
--
+- **[[Guru Sys EMS]]** — Building full business operations platform for Guru Advertising. Sales pipeline, contract management, invoicing, payroll, HR. Targeting production deployment.
+- **TRADEBOT** — Chart-only trading bot in dry run (v5.7.0). Targeting 2-4 weeks before live.
 
 ## Goals
 

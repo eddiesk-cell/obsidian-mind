@@ -1,0 +1,122 @@
+---
+description: "TradeBot — Claude Crypto + Metals trading bot (v5.8.0). Active work note."
+tags:
+  - work
+  - active
+  - tradebot
+---
+
+# TradeBot
+
+**Path:** `/Users/eddie/PROJECTS CODING/TRADEBOT/`
+**Version:** v5.8.0
+**Mode:** DRY_RUN (as of 2026-04-15)
+**Scope:** crypto (BTC/ETH/SOL/XRP, 1H) + metals (XAU/XAG, 4H + 1H)
+
+## Architecture
+
+- `bot.py` — main loop, 60s tick, orchestrates all cycles
+- `scalp_executor.py` — crypto 1H chart trades (run_chart_cycle)
+- `metals_executor.py` — metals 4H + 1H cycles, DCA, trailing, anti-liq
+- `range_executor.py` — crypto + metals range trading (mean-reversion on BB)
+- `chart_analysis.py` — indicator stack, trend, breakout, range, key level detection
+- `funding_arb.py` — funding-rate arbitrage
+- `roadmap_tracker.py` — $1M milestone tracker, `_is_win()` win classification
+- `dashboard.py` — Flask dashboard on localhost:5002
+- `messenger.py` — Telegram send/poll
+- `win_tracker.py` — win/loss counters
+- `config.py` — ALL settings live here
+
+## Data files (JSON)
+- `trades.json` — crypto trades
+- `metals_trades.json` — metals trades
+- `roadmap.json` — crypto roadmap state
+- `metals_roadmap.json` — metals roadmap state
+- `last_prices.json` — live prices for dashboard
+- `intel_log.json` — market intel events
+- `signals_log.json`, `metals_signals.json` — signal history
+- `win_tracker.json` — W/L counters
+
+## Current Strategies (v5.8.0)
+
+### Crypto
+| ID | Strategy | TF | Trigger |
+|----|----------|-----|---------|
+| SC | Chart Trend | 1H | conf ≥ 70%, 15-min cycle |
+| SR | Range | 1H | ADX < 20, BB width < 3%, RSI extremes |
+| SB | Breakout | 1H | BB squeeze + vol > 1.5x + ADX rising |
+| DCA | DCA-at-support | 1H | Pullback to EMA21 in open 75%+ trade |
+| FA | Funding arb | — | \|rate\| > 0.05% |
+
+### Metals (6 strategies — v5.8.0)
+| ID | Strategy | TF | Trigger |
+|----|----------|-----|---------|
+| MC | 4H Trend | 4H | conf ≥ 65%, 60-min cycle |
+| M1 | 1H Trend | 1H | conf ≥ 70%, 15-min cycle, multi-TF (Daily+4H+1H) |
+| MB | Breakout | 1H | BB squeeze + vol + ADX — fallback in 1H cycle |
+| MK | Key Level | 1H | Round $50 (XAU) / $1 (XAG) + prev day H/L + RSI confirm |
+| MR | Range | 1H | Same as SR, metals sizing, 0.5% risk |
+| MD | DCA | 4H/1H | Pullback to EMA21 in 75%+ open trade |
+
+## Key Config Constants (config.py)
+
+- `DRY_RUN = True` — keep true until 5 days of testing
+- `CHART_MIN_CONFIDENCE = 70` (crypto 1H)
+- `METALS_CHART_MIN_CONFIDENCE = 65` (metals 4H)
+- `METALS_1H_MIN_CONFIDENCE = 70` (metals 1H)
+- `GLOBAL_MAX_OPEN_TRADES = 8` — hard cap across all strategies
+- `METALS_CAPITAL = 10000.0`, `METALS_RESERVE_PCT = 0.20`
+- XAU: 5x leverage, 50% alloc, 0.6% TP, 0.25% SL
+- XAG: 3x leverage, 30% alloc, 0.7% TP, 0.30% SL
+- Trailing: +0.6%/0.25% crypto, +0.3%/0.15% metals
+- Key level round: XAU = $50, XAG = $1
+
+## Recent Sessions
+
+### 2026-04-15 — Close-Message Source-Label Fix
+**Bug:** User received a Telegram WIN notification for XAU labeled `(Signal)` even though the bot is no longer using the legacy signal-based strategy. The winning trade was `type=CHART_1H` from the new 1H cycle.
+
+**Root cause:** Both close-message builders used a two-branch ternary that only recognized the legacy `"CHART"` type; every other type (`CHART_1H`, `BREAKOUT`, `KEY_LEVEL`, `RANGE`, `DCA`) fell into the `else` branch and was labeled `"Signal"`:
+```python
+_src = "Chart" if trade.get("type") == "CHART" else "Signal"
+```
+
+**Fix:** Replaced with a full type→label dict in both files:
+- [metals_executor.py:903](file:///Users/eddie/PROJECTS%20CODING/TRADEBOT/metals_executor.py) — dict now maps `CHART`→"Chart 4H", `CHART_1H`→"Chart 1H", `BREAKOUT`, `KEY_LEVEL`, `RANGE`, `DCA`, and keeps `"METALS"`→"Signal" for truly legacy records only. Unknown types fall back to the raw type string (so new types show up visibly rather than silently mislabeling).
+- [scalp_executor.py:1038](file:///Users/eddie/PROJECTS%20CODING/TRADEBOT/scalp_executor.py) — same treatment, plus `FUNDING`→"Funding Arb" and `SCALP`→"Signal" for legacy.
+
+**Dead code noted but NOT removed this session:**
+- `execute_metals()` (metals_executor.py:442) — only called by `run_metals_cycle()` which is no longer invoked from bot.py. Its open-message still hardcodes `"by Signal"`.
+- `execute_scalp()` (scalp_executor.py:334) — zero callers. Also says `"by Signal"`.
+- `run_metals_cycle()` (metals_executor.py:923) — not imported by bot.py. Dead.
+
+Bot restarted (old PID 33796 → new PID 39097) to pick up the fix.
+
+### 2026-04-15 — Metals Strategy Upgrade
+Full plan implemented (was in [`~/.claude/plans/hazy-tumbling-zephyr.md`](file:///Users/eddie/.claude/plans/hazy-tumbling-zephyr.md)):
+- Added 1H metals cycle with Trend → Breakout → Key Level fallback chain (`run_metals_1h_cycle` in metals_executor.py:1552)
+- Added `detect_metals_key_level()` — round-number + prev day H/L bounce with RSI confirm (chart_analysis.py:529)
+- Added `run_metals_range_cycle()` — metals range trading, 0.5% risk, own sizing (range_executor.py:474)
+- Lowered 4H metals threshold: 70% → 65%
+- Dashboard Metals Settings shows all 6 strategies with badges
+- Bot wired both new cycles into 15-min tick (bot.py:256-278)
+
+### 2026-04-15 — Earlier fixes (previous session)
+- `bot.py` startup/shutdown Telegram messages now use `_trade_is_win()` helper (was `status == "WIN"`, missed TP1/TP2/TP3 and trailing-SL wins)
+- Startup message calls `load_roadmap()` fresh instead of stale module cache
+- `dashboard.py` metals open-trade P&L now shows `$USD` using `(price_delta × qty)` instead of `%` — matches crypto monitor
+
+## Standing Reminders
+
+- TradeBot sessions use ONLY TradeBot memory from obsidian-mind. Ignore Guru Sys EMS and any other project notes (user rule, 2026-04-15).
+- Always preserve `DRY_RUN = True` unless user explicitly flips it.
+- When editing config.py, NEVER commit or share — contains real API keys.
+- Dashboard runs on port 5002, bot writes PID to `bot.pid`.
+- Anti-liq rule: if `sl_pct >= liq_pct * 0.80`, clamp SL to that — don't skip the trade.
+- `_is_win()` (roadmap_tracker) is the canonical win classifier — includes TP1/TP2/TP3 and trailing exits. Never compare raw `status == "WIN"`.
+
+## Open Questions / Next Steps
+
+- Monitor 2-3 days of 1H cycle running in DRY_RUN — expect 3-8 metals trades/week
+- Verify `[METALS 1H]`, `[METALS RANGE]`, `[METALS BREAKOUT]`, `[METALS KEY]` entries appearing in bot.log
+- Check `metals_trades.json` for new `type` values: `CHART_1H`, `BREAKOUT`, `KEY_LEVEL`, `RANGE`

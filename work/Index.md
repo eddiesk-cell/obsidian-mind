@@ -19,7 +19,7 @@ Incident docs live in `work/incidents/`. See `Incidents.base` for overview.
 
 ## Active Projects
 
--
+- [[Guru Sys EMS]] — Django EMS for Guru Advertising. v3.8.3. Sales→contracts→invoices→AR pipeline, document approvals, payroll, HR.
 
 ## Review Prep
 
