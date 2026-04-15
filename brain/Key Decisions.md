@@ -20,6 +20,12 @@ Architectural or workflow decisions worth recalling. Link to the full [[Decision
 
 - **Legacy `execute_scalp()` / `execute_metals()` are retired** — still in the files but no live callers. Open-messages hardcode `"by Signal"`; do not re-enable without updating the label.
 
+- **Don't lower TP/SL to chase win rate** — lowering TP/SL at fixed fees degrades net R:R (breakeven win rate climbs). Crypto 1H ATR (0.6-1.5%) also makes tight SLs get wick-stopped by noise. Metals can use tight SLs because XAU 4H ATR is ~0.3% in percent terms. Sizing does not transfer across instruments. The correct lever for "bot isn't trading" is the confidence threshold, not TP/SL.
+
+- **Bot-idle → lower confidence threshold, not TP/SL** — when a symbol isn't firing, check bot.log first: if confidences are below threshold (e.g. 30-50% when threshold is 70%), drop the threshold by 5 (70→65). This is what unblocked both metals 4H and crypto in 2026-04-15.
+
+- **`CONSEC_LOSS_LIMIT` scales with coin count and win rate** — 3 is too tight for crypto (4 coins × ~30% actual win rate → trips on noise). 5 is the working number. For metals (2 coins × 90%+ win rate), 3 stays fine.
+
 ## [[Guru Sys EMS]] — 2026-04-15 (v3.9.2)
 
 - **Procurement expenses need `paid_at` set** — `mark_paid()` sets `paid_at = timezone.now()` and the dashboard query filters `paid_at__date__gte=quarter_start`. Records with `paid_at = None` are invisible to Q Expenses even if `status = 'PAID'`. Always call the service, never set `status = 'PAID'` directly.

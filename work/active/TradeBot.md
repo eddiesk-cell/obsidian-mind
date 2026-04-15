@@ -73,6 +73,32 @@ tags:
 
 ## Recent Sessions
 
+### 2026-04-15 — Crypto Threshold Loosened (70→65, 3→5)
+**Trigger:** User asked whether to lower crypto TP/SL % to match metals for higher win rate. Pulled actual trade data to ground the answer:
+
+| | Crypto | Metals (new 1H) |
+|---|---|---|
+| Closed trades | 7 | 15 |
+| Win rate | **28.6%** | **93.3%** |
+| Avg win / loss | $18 / -$30 | $0.78 / -$1.17 |
+| Actual R:R | 0.61 | 0.66 |
+| Net P&L | -$113.63 | +$9.72 |
+
+Bot log showed crypto idle because confidences were 30-53% (below 70% threshold). Not a TP/SL issue.
+
+**Decision:** Keep crypto TP/SL as-is; loosen threshold and consec guard instead.
+
+- `CHART_MIN_CONFIDENCE`: 70 → **65** (same reasoning as the metals 4H drop earlier today)
+- `CONSEC_LOSS_LIMIT`: 3 → **5** (at 29% win rate with 4 coins, 3 tripped on noise)
+
+**Reasoning recorded:**
+- Lowering TP/SL does NOT improve expectancy. At round-trip fee of 0.10%, TP 0.5%/SL 0.25% gives net R:R 1.14 (breakeven win rate 47%). Current TP 1.0%/SL 0.5% gives net R:R 1.5 (breakeven 40%). Tighter SLs also sit inside crypto 1H ATR (0.6-1.5%) and get wick-stopped. Metals can use tight SLs because XAU 4H ATR is ~0.3% — metals moves less in % terms. Cannot copy sizing across instruments.
+- 29% crypto win rate is below the 40% breakeven — the real problem, not threshold or TP/SL. Worth investigating MTF alignment logic and whether ADX is checked before trend entries.
+
+**Files changed:** [config.py:55-58](file:///Users/eddie/PROJECTS%20CODING/TRADEBOT/config.py) — `CHART_MIN_CONFIDENCE = 65`, new `CONSEC_LOSS_LIMIT = 5`. Both picked up by `_reload_config()` regex in scalp_executor.py and also by direct `from config import` (after restart).
+
+Bot restarted (PID 39097 → 46073) to pick up the import-time config values.
+
 ### 2026-04-15 — EMS Contamination Scrubbed from `.claude/`
 **Found:** `.claude/launch.json` and `.claude/settings.local.json` inside TRADEBOT folder had EMS-specific entries.
 
