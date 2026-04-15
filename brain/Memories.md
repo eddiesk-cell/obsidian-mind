@@ -38,6 +38,7 @@ Persistent context and knowledge retained across sessions. Each topic lives in i
 - 2026-04-15: **Memory scope rule confirmed** — TradeBot sessions use only [[TradeBot]] memory; EMS sessions use only [[Guru Sys EMS]] memory. Brain notes (Key Decisions/Patterns/Gotchas) are organized by project heading. See Standing Rules above.
 - 2026-04-15: **TradeBot metals multi-strategy upgrade shipped** (v5.8.0) — 1H metals cycle, key-level bounce, metals range trading, threshold 70→65. See [[TradeBot#2026-04-15 — Metals Strategy Upgrade]].
 - 2026-04-15: **TradeBot close-message label bug fixed** — close notifications were labeling all non-`CHART` trade types as "(Signal)". Replaced the two-branch ternary with a full type→label dict in both `metals_executor.py:903` and `scalp_executor.py:1038`. See [[TradeBot#2026-04-15 — Close-Message Source-Label Fix]].
+- 2026-04-15: **EMS contamination scrubbed from TradeBot `.claude/`** — `launch.json` had 4 Django/Celery/EMS configs; `settings.local.json` had ~30 EMS-only Bash allow-entries (`manage.py`, `celery`, `redis-cli`, `ollama`, `python@3.11`, port 8000, EMS telegram token). Both rewritten to TradeBot-only content. New Gotcha added about auditing `.claude/` at session start. See [[TradeBot#2026-04-15 — EMS Contamination Scrubbed from .claude/]].
 
 
 - 2026-04-14: Deep session on [[Guru Sys EMS]] — fixed AR calculation, invoice auto-issuance, payment schedule auto-generation, schedule change approval workflow, contract preview iframe, product image upload. See [[Key Decisions]], [[Patterns]], [[Gotchas]] for details.

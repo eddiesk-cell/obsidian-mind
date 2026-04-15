@@ -73,6 +73,21 @@ tags:
 
 ## Recent Sessions
 
+### 2026-04-15 — EMS Contamination Scrubbed from `.claude/`
+**Found:** `.claude/launch.json` and `.claude/settings.local.json` inside TRADEBOT folder had EMS-specific entries.
+
+- `launch.json`: all 4 configs (django, celery-worker, celery-beat, telegram-polling) pointed at `employee_management_v3.3.0`. Replaced with a single TradeBot dashboard config (Flask on :5002).
+- `settings.local.json`: ~30 EMS-only Bash allow-entries (`manage.py runserver/migrate/seed_*`, `celery -A config worker`, `redis-cli ping/flushall`, `ollama list/serve`, `python@3.11 manage.py ...`, `http://localhost:8000/...`, `employee_management_v*.zip`, EMS telegram bot token `8798338933`). Kept only TradeBot-relevant entries (dashboard on :5002, bot/dashboard py_compile/pkill, TradeBot telegram bot token `8663846335`, build_installer.sh, graphify).
+
+**Rule learned:** When starting a TradeBot session, if Claude Code was recently used in EMS from the TRADEBOT directory (wrong cwd), its `.claude/` files can absorb EMS permissions and launch configs. Audit `.claude/` at session start if anything looks off.
+
+Verification command that should stay clean:
+```bash
+grep -irlE "employee_management|Guru Sys|\bEMS\b|manage\.py|celery -A config|ollama (list|serve)|redis-cli|python@3\.11" \
+  /Users/eddie/PROJECTS\ CODING/TRADEBOT
+# → should return nothing
+```
+
 ### 2026-04-15 — Close-Message Source-Label Fix
 **Bug:** User received a Telegram WIN notification for XAU labeled `(Signal)` even though the bot is no longer using the legacy signal-based strategy. The winning trade was `type=CHART_1H` from the new 1H cycle.
 

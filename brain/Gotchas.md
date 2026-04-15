@@ -20,6 +20,8 @@ Things that have bitten before and will bite again.
 
 - **Dead signal functions still present** — `execute_scalp()` in `scalp_executor.py:334` and `execute_metals()` in `metals_executor.py:442` are no longer wired into `bot.py`, but their open-messages still say `"by Signal"`. If anyone re-enables them without updating the label, the user will see stale "by Signal" notifications again.
 
+- **Cross-project contamination in `.claude/`** — if Claude Code runs in the wrong cwd during an EMS session (or another project), its `.claude/launch.json` and `.claude/settings.local.json` can absorb commands and configs from that project. Audit both files at the start of every session. For TradeBot, anything matching `employee_management|manage\.py|celery -A config|ollama|redis-cli|python@3\.11|localhost:8000` is contamination and must be removed.
+
 ## [[Guru Sys EMS]] — Django Gotchas
 
 - **`seed_full_simulation` sets `status='PAID'` but leaves `paid_at=None`** — dashboard query `ProcurementRequest.filter(status='PAID', paid_at__date__gte=q_start)` returns nothing. Always call `mark_paid()` from `procurement/services.py`; it sets `paid_at` automatically. Directly setting the status field bypasses the service.

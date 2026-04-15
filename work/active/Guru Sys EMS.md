@@ -6,7 +6,7 @@ tags:
   - project/guru-ems
 status: active
 quarter: Q2-2026
-version: v3.9.1
+version: v3.9.3
 ---
 
 # Guru Sys EMS
@@ -221,6 +221,28 @@ Used Django test client to load every page as CEO and inspect rendered HTML (Chr
 | Active Contracts | 15 |
 | Outstanding Invoices | 19 |
 | Overdue | 4 ($32,202.50) |
+
+### v3.9.3 — Sidebar Collapse + Widget Collapse + Nav Arrows (2026-04-15)
+
+**Sidebar collapse (desktop, ≥1025px):**
+- Small circular toggle button (`#sb-collapse-btn`) pinned to the right edge of the sidebar at 50% height
+- Click collapses sidebar from `w-72` (288px) to 56px icon-only mode; click again to expand
+- Collapsed state: text labels hidden, section headers hidden, user name/role hidden, logout hidden, avatar centres
+- Icon-only tooltip: `title` attribute set on each `.sidebar-link` from its span text — browser native tooltip on hover
+- State persisted in `localStorage` key `ems_sb_collapsed`
+- Early-init inline `<script>` applies `body.sidebar-collapsed` synchronously before first paint to prevent margin flash
+- `main { transition: margin-left 0.28s }` and `aside { transition: width 0.28s }` for smooth animation
+
+**Widget collapse (dashboard only):**
+- Each `.db-widget` gets a collapse button (hover-reveal, top-right) + a title bar (shown only when collapsed)
+- Click minimize → widget body hidden, title bar (`data-widget-title`) shown as 38px strip; click strip or chevron to expand
+- State persisted in `localStorage` key `ems_db_wstate_{uid}` per user
+- Edit (Customize) mode: all widgets temporarily uncollapsed while dragging; collapse states restored on "✓ Done"
+- CSS: `.db-widget.widget-collapsed > *:not(.widget-title-bar):not(.widget-collapse-btn):not(.db-handle-bar) { display: none !important }`
+
+**Header nav arrows:**
+- Replaced static `<h1>{% block page_title %}</h1>` in top bar with three icon buttons: back (`history.back()`), forward (`history.forward()`), home (link to dashboard)
+- Same style as notification bell — `w-9 h-9 rounded-xl`, gold hover tint
 
 ### v3.9.2 — Procurement Payment Proof + Dashboard Customisation (2026-04-15)
 
