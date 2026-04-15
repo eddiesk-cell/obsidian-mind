@@ -156,8 +156,23 @@ Full plan implemented (was in [`~/.claude/plans/hazy-tumbling-zephyr.md`](file:/
 - Anti-liq rule: if `sl_pct >= liq_pct * 0.80`, clamp SL to that — don't skip the trade.
 - `_is_win()` (roadmap_tracker) is the canonical win classifier — includes TP1/TP2/TP3 and trailing exits. Never compare raw `status == "WIN"`.
 
+### 2026-04-15 — App Launcher Fix (Eddie's TradeBot.app)
+
+**Issue:** Double-clicking `Eddie's TradeBot.app` (Desktop shortcut) opened Terminal but Chrome never appeared. User saw "can't reach server" when opening Chrome manually.
+
+**Root cause:** `Contents/MacOS/launch` script had two branches:
+- If `localhost:5002` is already up → open Chrome ✓
+- If NOT up → run `Start Bot.command` in Terminal, sleep 4s, minimize Terminal, **exit** — Chrome never opened ✗
+
+The server was never set to auto-start on login (no LaunchAgent plist exists; `install_autostart.sh` requires a venv which doesn't exist). So the first double-click always hit the else-branch and Chrome was never opened.
+
+**Fix:** Patched `Contents/MacOS/launch` else-branch to poll `localhost:5002` every 2s (up to 20s) after starting the server, then open Chrome once Flask is ready. Updated both copies: Desktop .app and `/tmp/tradebot_graphify/.../desktop-items/`.
+
+**Note:** Graphify knowledge graph built for TradeBot codebase on 2026-04-15. Graph at `/tmp/tradebot_graphify/TradeBot_Migration_2026-04-15/graphify-out/` (493 nodes, 1066 edges, 26 communities). `bot.run()` is the god node (46 edges).
+
 ## Open Questions / Next Steps
 
 - Monitor 2-3 days of 1H cycle running in DRY_RUN — expect 3-8 metals trades/week
 - Verify `[METALS 1H]`, `[METALS RANGE]`, `[METALS BREAKOUT]`, `[METALS KEY]` entries appearing in bot.log
 - Check `metals_trades.json` for new `type` values: `CHART_1H`, `BREAKOUT`, `KEY_LEVEL`, `RANGE`
+- Consider setting up autostart via LaunchAgent (requires creating venv first: `python3 -m venv venv && venv/bin/pip install python-binance pandas ta requests flask`)

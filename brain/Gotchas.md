@@ -8,6 +8,14 @@ tags:
 
 Things that have bitten before and will bite again.
 
+## [[TradeBot]] — Launcher & Infra Gotchas
+
+- **macOS quarantine blocks `.app` silently after copy/download** — apps copied from a zip or via AirDrop/sharingd get a `com.apple.quarantine` xattr. Double-clicking does nothing (or shows "can't reach server" because the script never runs). Fix: `xattr -dr com.apple.quarantine "/path/to/App.app"`. Always run this after installing any `.app` bundle. Check with `xattr -l App.app | grep quarantine`.
+
+- **`Eddie's TradeBot.app` only opens Chrome if server is already running** — the `launch` script has two branches: (1) server up → open Chrome, (2) server down → start Terminal + exit. First double-click starts the server but Chrome never appears. Fixed 2026-04-15 by polling in the else-branch until Flask is ready, then opening Chrome. If the app stops working again, check `Contents/MacOS/launch` else-branch for Chrome open call.
+
+- **No autostart on login — venv required** — `install_autostart.sh` creates a LaunchAgent but requires `venv/bin/python3` to exist. No venv in the repo. Without it, the server must be started manually each login. To enable autostart: `cd TRADEBOT && python3 -m venv venv && venv/bin/pip install python-binance pandas ta requests flask` then run `install_autostart.sh`.
+
 ## [[TradeBot]] — Telegram & Strategy Gotchas
 
 - **Two-branch ternary on `trade["type"]` hides new strategies** — original close-message code used `"Chart" if type == "CHART" else "Signal"`. Any new strategy type (`CHART_1H`, `BREAKOUT`, `KEY_LEVEL`, `RANGE`, `DCA`) silently got labeled `"Signal"` in Telegram. Always use an explicit dict mapping, and make the default fall back to the raw type string so mislabels scream rather than hide.

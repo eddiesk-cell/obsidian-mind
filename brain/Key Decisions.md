@@ -26,6 +26,14 @@ Architectural or workflow decisions worth recalling. Link to the full [[Decision
 
 - **`CONSEC_LOSS_LIMIT` scales with coin count and win rate** — 3 is too tight for crypto (4 coins × ~30% actual win rate → trips on noise). 5 is the working number. For metals (2 coins × 90%+ win rate), 3 stays fine.
 
+## [[Guru Sys EMS]] — 2026-04-15 (v3.9.5)
+
+- **AI model: qwen2.5:14b on M5 Pro 24 GB** — replaced llama3.1:8b. Model size constraints: 72b needs ~43 GB (won't load), 32b needs ~20 GB (risky with OS + Redis + Django running), 14b needs ~9 GB (comfortable). qwen2.5:14b chosen: fully in-memory on M5 Pro, better reasoning and Lao multilingual quality than llama3.1:8b. Delivered via Ollama — zero code change, only env var `OLLAMA_MODEL` changed.
+
+- **Document Registry is ADMIN/COO/CEO only — permanent** — HR is explicitly excluded. This is a deliberate access policy, not an oversight. Never add HR to the `document_registry` access gate.
+
+- **Machine path changed** — project moved from `/Users/eddie/...` to `/Users/eddiesavankham/PROJECTS CODING/employee_management_v3.3.0/`. obsidian-mind at `/Users/eddiesavankham/obsidian-mind/`. graphify graph at same project location.
+
 ## [[Guru Sys EMS]] — 2026-04-15 (v3.9.2)
 
 - **Procurement expenses need `paid_at` set** — `mark_paid()` sets `paid_at = timezone.now()` and the dashboard query filters `paid_at__date__gte=quarter_start`. Records with `paid_at = None` are invisible to Q Expenses even if `status = 'PAID'`. Always call the service, never set `status = 'PAID'` directly.

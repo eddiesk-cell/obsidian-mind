@@ -35,6 +35,9 @@ Persistent context and knowledge retained across sessions. Each topic lives in i
 
 ## Recent Context
 
+- 2026-04-15: **v3.9.5 shipped** — machine migration to `/Users/eddiesavankham/` complete (python3.11 venv, redis, collectstatic, check all green). AI model swapped from llama3.1:8b → qwen2.5:14b via Ollama (M5 Pro 24GB; 14b=9GB fits comfortably; 72b=43GB won't load; 32b=20GB risky). Updated `.env`, `base.py`, `services.py`, `translation.py`, `ai_alerts/services.py`. See [[Guru Sys EMS#v3.9.5]].
+- 2026-04-15: **v3.9.4 shipped** — payroll visibility fix (4 query sites), Document Registry page (ADMIN/COO/CEO only — HR excluded permanently), humanize intcomma as template builtin, expense report Q/M navigation, widget overlap CSS fix. See [[Guru Sys EMS#v3.9.4]].
+
 - 2026-04-15: **Memory scope rule confirmed** — TradeBot sessions use only [[TradeBot]] memory; EMS sessions use only [[Guru Sys EMS]] memory. Brain notes (Key Decisions/Patterns/Gotchas) are organized by project heading. See Standing Rules above.
 - 2026-04-15: **TradeBot metals multi-strategy upgrade shipped** (v5.8.0) — 1H metals cycle, key-level bounce, metals range trading, threshold 70→65. See [[TradeBot#2026-04-15 — Metals Strategy Upgrade]].
 - 2026-04-15: **TradeBot close-message label bug fixed** — close notifications were labeling all non-`CHART` trade types as "(Signal)". Replaced the two-branch ternary with a full type→label dict in both `metals_executor.py:903` and `scalp_executor.py:1038`. See [[TradeBot#2026-04-15 — Close-Message Source-Label Fix]].

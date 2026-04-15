@@ -1,12 +1,12 @@
 ---
-date: 2026-04-14
+date: 2026-04-15
 description: "Guru Advertising employee management system — Django, dark UI, full business workflow (sales→contracts→invoices→AR)"
 tags:
   - work-note
   - project/guru-ems
 status: active
 quarter: Q2-2026
-version: v3.9.3
+version: v3.9.5
 ---
 
 # Guru Sys EMS
@@ -19,7 +19,7 @@ Employee management system for **Guru Advertising Sole Co., Ltd.** (Vientiane, L
 - **DB:** SQLite (dev), PostgreSQL (prod)
 - **Frontend:** Server-rendered templates, dark theme, Tailwind-like utility classes
 - **Auth:** JWT + Session, 2FA, force-password-change middleware
-- **Location:** `/Users/eddie/PROJECTS CODING/employee_management_v3.3.0/`
+- **Location:** `/Users/eddiesavankham/PROJECTS CODING/employee_management_v3.3.0/` *(migrated 2026-04-15, was `/Users/eddie/...`)*
 
 ## App Structure
 
@@ -275,6 +275,55 @@ Used Django test client to load every page as CEO and inspect rendered HTML (Chr
 2. **`dashboard_api` excluded COO from financials** — `if user_rank >= 7:` only let CEO (rank 7) see financials. COO (rank 6) got a response with no `financials` key → JS silently kept stale display. Fixed to `>= 6`.
 
 **Action required for users:** hard refresh (Cmd+Shift+R) once to evict the old SW cache. After that, every page load fetches fresh HTML.
+
+### v3.9.4 — Payroll Visibility, Document Registry, Humanize, Expense Nav (2026-04-15)
+
+**Payroll visibility fix (critical):**
+- `seed_full_simulation` was setting `PayrollRun.status='APPROVED'` — INVALID. PayrollRun only has RUNNING/COMPLETED/FAILED. Records stayed `CALCULATED`, invisible to reports.
+- Fixed 4 report query sites: `status='APPROVED'` → `status__in=['APPROVED','PAID']` in `apps/reports/views.py` (~lines 30, 80) and `apps/employees/views.py` (2 places, quarterly payroll widget).
+- Dashboard now falls back to last completed run with "(last run)" label if no current-month payroll.
+
+**Document Registry (new page):**
+- URL: `/documents/registry/` — name: `documents:document_registry`
+- Access: ADMIN / COO / CEO only (HR explicitly excluded — 403 otherwise). This rule is permanent.
+- Two tabs: Pending (urgency bar, step dots, Review button) + Archive (dept→category grouped, collapsible)
+- Files: `apps/documents/views.py` → `document_registry()`, `apps/documents/urls.py`, `templates/documents/registry.html`
+- Sidebar link in `base.html` — same role guard
+
+**Comma separators everywhere:**
+- Added `'django.contrib.humanize'` to `INSTALLED_APPS`
+- Added as template builtin — all templates use `|intcomma` without `{% load humanize %}`
+- Rule: all currency → `|floatformat:2|intcomma`, no exceptions
+
+**Expense report navigation:**
+- Quarterly view: Q1–Q4 sub-selector + year ← → arrows
+- Monthly view: Jan–Dec explicit buttons + year ← → arrows
+- `quarter` and `month` passed to template context as strings
+
+**Widget overlap fix:**
+- CSS in `templates/dashboard.html`: `#db-sortable .db-widget > *:first-child { padding-right: 30px }` — prevents collapse button overlapping header text
+
+### v3.9.5 — Machine Migration + AI Model Swap (2026-04-15)
+
+**Machine migration (old: `/Users/eddie/`, new: `/Users/eddiesavankham/`):**
+- Extracted project from `EMS_Session_Handoff_2026-04-15.zip` to `~/PROJECTS CODING/employee_management_v3.3.0/`
+- `brew install python@3.11 redis` (machine had python@3.14 but project requires 3.11)
+- Created `.venv` with python3.11, installed all requirements from `requirements.txt`
+- `manage.py migrate` — no new migrations to apply (pre-existing unapplied model warnings in expense/meetings/messenger/notifications/sales — pre-existing, not addressed)
+- `manage.py collectstatic` — 169 files copied
+- `manage.py check` — 0 issues
+- `brew services start redis` — running
+- Dev server confirmed: `http://localhost:8000` → HTTP 302 → `/accounts/login/` ✓
+- Skipped setup.sh step 12 (claude_config.zip unzip) — would have overwritten current `~/.claude/` config
+
+**AI model swap: llama3.1:8b → qwen2.5:14b:**
+- Reason: user requested Qwen for better reasoning and multilingual (Lao) quality
+- Investigation: `/Applications/Qwen.app` is an Electron desktop UI (not an API server) — no local endpoint
+- Decision: use Ollama as runtime, pull `qwen2.5:14b` (M5 Pro 24GB constraint — see Key Decisions)
+- `brew install ollama && brew services start ollama && ollama pull qwen2.5:14b`
+- Updated `.env`: `OLLAMA_MODEL=qwen2.5:14b`
+- Updated fallback defaults in: `config/settings/base.py`, `apps/ai_assistant/services.py`, `apps/ai_assistant/translation.py`, `apps/ai_alerts/services.py`
+- No API code changes needed — app already speaks Ollama's `/api/chat` endpoint
 
 ## Knowledge Graph
 
